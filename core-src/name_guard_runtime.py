@@ -30,8 +30,6 @@ def manager_name_guard_block():
   response="$(python3 - "$requested" "$operation_id" <<'PY_RESERVE_UNIQUE_NAME'
 import json, re, sys
 from pathlib import Path
-from urllib.error import HTTPError, URLError
-from urllib.request import Request, urlopen
 
 requested, operation_id = sys.argv[1:]
 try:
@@ -43,20 +41,13 @@ token = str(cfg.get('host_token') or '')
 host_id = str(cfg.get('host_id') or '')
 if not api or not token or not host_id:
     raise SystemExit('当前主机尚未完成订阅中心注册，不能新建节点。')
-payload = json.dumps({'host_id': host_id, 'name': requested, 'operation_id': operation_id}, ensure_ascii=False).encode()
-request = Request(api + '/api/v1/reserve-name', data=payload, method='POST', headers={
-    'Authorization': 'Bearer ' + token,
-    'Content-Type': 'application/json',
-    'User-Agent': 'VVV-NameGuard/1.0',
-})
+sys.path.insert(0, '/usr/local/lib/vvv')
+from sync_tls import request
 try:
-    with urlopen(request, timeout=30) as response:
-        result = json.loads(response.read().decode())
-except HTTPError as exc:
-    detail = exc.read().decode(errors='replace').strip()
-    raise SystemExit(f'订阅中心拒绝名称分配（HTTP {exc.code}）：{detail or exc.reason}')
-except (URLError, TimeoutError, OSError) as exc:
-    raise SystemExit(f'无法连接订阅中心完成名称保护：{exc}')
+    result = request(api, cfg.get('api_pin'), '/api/v1/reserve-name', token,
+                     {'host_id': host_id, 'name': requested, 'operation_id': operation_id})
+except (ValueError, RuntimeError, OSError) as exc:
+    raise SystemExit(f'无法安全连接订阅中心完成名称保护：{exc}')
 allocated = str(result.get('allocated_name') or '')
 reservation_id = str(result.get('reservation_id') or '')
 if result.get('ok') is not True or not allocated or not reservation_id:

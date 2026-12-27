@@ -117,7 +117,7 @@ obj['subscription_suffix']=suffix
 obj['subscription_url']=base+'/'+suffix
 obj['listen_host']='0.0.0.0'
 obj['listen_port']=18081
-obj['api_base_url']=f"http://{obj.get('public_ip','')}:18081"
+obj['api_base_url']=f"https://{obj.get('public_ip','')}:18081"
 for key in ('mode','subscription_token','https_pinned','https_upgraded_at'):
     obj.pop(key,None)
 fd,tmp=tempfile.mkstemp(prefix='.config-migrate.',dir=os.path.dirname(path))
@@ -147,7 +147,7 @@ try:
     assert s.get('subscription_url') == base.rstrip('/') + '/' + suffix
     assert int(s.get('public_port',0)) > 0
     assert s.get('master_token') and s.get('recovery_password')
-    assert str(s.get('api_base_url','')).startswith('http://')
+    assert str(s.get('api_base_url','')).startswith(('http://','https://'))
 except Exception:
     raise SystemExit(1)
 PY_CENTER_VALID
@@ -498,7 +498,7 @@ enable_relay(){
 refresh_center_runtime_code() {
   local changed=0 file target mode
   install -d -m700 /usr/local/lib/vvv
-  for file in sub_center.py backup_manager.py rclone_manager.sh client_adapters.py client_package_renderer.py client_local_renderer.py hy2_port_hop.py hy2_port_hop.sh adapter_manager.py center_transport.sh restore_manager.py diagnostic_report.py node_probe.py; do
+  for file in sub_center.py sync_tls.py sync_agent.py backup_manager.py rclone_manager.sh client_adapters.py client_package_renderer.py client_local_renderer.py hy2_port_hop.py hy2_port_hop.sh adapter_manager.py center_transport.sh restore_manager.py diagnostic_report.py node_probe.py; do
     target="/usr/local/lib/vvv/$file"
     if [[ ! -f "$target" ]] || ! cmp -s "$BASE_DIR/$file" "$target"; then
       install -m755 "$BASE_DIR/$file" "$target"
@@ -512,7 +512,13 @@ refresh_center_runtime_code() {
   if (( changed == 1 )); then
     echo "检测到订阅中心程序更新，保留全部数据并重新启动内部服务。"
     python3 /usr/local/lib/vvv/client_adapters.py >/dev/null
+    python3 /usr/local/lib/vvv/name_guard_runtime.py --manager /usr/local/sbin/jp-relay-manager --sub-center /usr/local/lib/vvv/sub_center.py --no-restart-center
     timeout 75 systemctl restart vvv-sub.service
+    for _ in {1..30}; do
+      jq -e '.api_pin | length == 64' "$CENTER_CFG" >/dev/null && break
+      sleep 1
+    done
+    /usr/local/lib/vvv/center_transport.sh rewrite-registration
   fi
   if [[ -f /etc/vvv-sub/.schema4-migrated ]]; then
     echo "正在将旧四路径入口无损切换为新的统一订阅地址。"
@@ -606,6 +612,7 @@ install_unified_manager(){
   install -d -m700 /etc/vvv /usr/local/lib/vvv
   install -m755 "$BASE_DIR/vvv_manager.sh" /usr/local/lib/vvv/vvv_manager.sh
   install -m755 "$BASE_DIR/register_sync.sh" /usr/local/lib/vvv/register_sync.sh
+  install -m755 "$BASE_DIR/sync_tls.py" /usr/local/lib/vvv/sync_tls.py
   install -m755 "$BASE_DIR/sync_agent.py" /usr/local/lib/vvv/sync_agent.py
   install -m755 "$BASE_DIR/restore_manager.py" /usr/local/lib/vvv/restore_manager.py
   install -m755 "$BASE_DIR/diagnostic_report.py" /usr/local/lib/vvv/diagnostic_report.py

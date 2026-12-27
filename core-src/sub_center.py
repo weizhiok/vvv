@@ -6,6 +6,7 @@ import json
 import os
 import re
 import secrets
+import ssl
 import subprocess
 import sys
 import tempfile
@@ -340,7 +341,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception:
             return None
 
+    def protected(self):
+        return isinstance(self.connection, ssl.SSLSocket) or self.client_address[0] == '127.0.0.1'
+
     def do_GET(self):
+        if not self.protected():
+            return self.send_bytes(426, b'HTTPS required')
         cfg = read_json(CFG, {}) or {}
         parsed = urlparse(self.path)
         path = parsed.path
@@ -372,6 +378,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         cfg = read_json(CFG, {}) or {}
         path = urlparse(self.path).path
+        if not self.protected() and (path != '/api/v1/sync' or
+                                     time.time() >= float(cfg.get('legacy_sync_until') or 0)):
+            return self.send_bytes(426, b'HTTPS required')
         body = self.json_body()
         if body is None:
             return self.send_bytes(400, b'Bad Request\n')
@@ -389,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not source_relay_active(host_id, relay_id):
                     return self.send_bytes(409, b'Relay is not synchronized\n')
                 ticket = relay_ticket_record(host_id, relay_id)
-                bootstrap = {'api_base_url': str(cfg.get('api_base_url') or ''), 'relay_id': relay_id,
+                bootstrap = {'api_pin': cfg['api_pin'], 'api_base_url': str(cfg.get('api_base_url') or ''), 'relay_id': relay_id,
                              'registration_token': ticket['registration_token']}
                 return self.send_bytes(200, json.dumps({'ok': True, 'subscription_bootstrap': bootstrap}, ensure_ascii=False).encode(), 'application/json')
             if path == '/api/v1/register-ticket':
@@ -408,7 +417,7 @@ class Handler(BaseHTTPRequestHandler):
                 if entry is None:
                     entry = {'host_id': host_id, 'token': secrets.token_urlsafe(32), 'created_at': now()}
                     registry['hosts'].append(entry)
-                entry.update(role=role, hostname=str(body.get('hostname') or ''), relay_id=relay_id, updated_at=now())
+                entry.update(secure_sync=True, role=role, hostname=str(body.get('hostname') or ''), relay_id=relay_id, updated_at=now())
                 atomic_json(REGISTRY, registry)
                 result = finalize_registration(entry, body)
                 result['registration_method'] = 'JPR3-ticket'
@@ -425,7 +434,7 @@ class Handler(BaseHTTPRequestHandler):
                 if entry is None:
                     entry = {'host_id': host_id, 'token': secrets.token_urlsafe(32), 'created_at': now()}
                     registry['hosts'].append(entry)
-                entry.update(role=role, hostname=str(body.get('hostname') or ''), updated_at=now())
+                entry.update(secure_sync=True, role=role, hostname=str(body.get('hostname') or ''), updated_at=now())
                 atomic_json(REGISTRY, registry)
                 result = finalize_registration(entry, body)
                 backup('after-host-register')
@@ -435,6 +444,9 @@ class Handler(BaseHTTPRequestHandler):
                 entry = next((item for item in registry['hosts'] if item.get('host_id') == host_id), None)
                 if entry is None or not secrets.compare_digest(auth_token(self), str(entry.get('token') or '')):
                     return self.send_bytes(403, b'Forbidden\n')
+                if entry.get('secure_sync') and not self.protected():
+                    return self.send_bytes(426, b'HTTPS required')
+                entry['secure_sync'] = self.protected()
                 backup('before-node-sync')
                 doc = {'host_id': host_id, 'role': entry.get('role', 'direct'), 'state': body.get('state') or {},
                        'states': body.get('states') or {}, 'meta': body.get('meta') or {}, 'last_seen': now(), 'last_seen_ts': time.time()}
@@ -565,7 +577,15 @@ def delete_host(host_id):
 
 
 def serve():
-    cfg = read_json(CFG, {}) or {}
+    from sync_tls import handler_for, identity
+    cfg = json.loads(CFG.read_bytes())
+    pin, context = identity(CFG.parent, cfg.get('api_pin'))
+    api = f"https://{cfg['public_ip']}:{cfg.get('listen_port', 18081)}"
+    if not cfg.get('api_pin') and str(cfg.get('api_base_url')).startswith('http://'):
+        cfg.setdefault('legacy_sync_until', int(time.time()) + 86400)
+    if cfg.get('api_pin') != pin or cfg.get('api_base_url') != api:
+        cfg.update(api_pin=pin, api_base_url=api)
+        atomic_json(CFG, cfg)
     HOSTS.mkdir(parents=True, exist_ok=True)
     OUT.mkdir(parents=True, exist_ok=True)
     if not REGISTRY.exists():
@@ -575,7 +595,7 @@ def serve():
     if not ORDER.exists():
         atomic_json(ORDER, {'schema': 1, 'ids': []})
     regenerate()
-    ThreadingHTTPServer((str(cfg.get('listen_host') or '0.0.0.0'), int(cfg.get('listen_port') or 18081)), Handler).serve_forever()
+    ThreadingHTTPServer((str(cfg.get('listen_host') or '0.0.0.0'), int(cfg.get('listen_port') or 18081)), handler_for(Handler, context)).serve_forever()
 
 
 def list_hosts():

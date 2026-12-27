@@ -254,7 +254,7 @@ fi
 
 install -d -m700 "$CFG_DIR" "$DATA_DIR" "$DATA_DIR/hosts" "$DATA_DIR/output" "$DATA_DIR/backups" /usr/local/lib/vvv
 install -d -m755 /var/www/vvv-acme /etc/caddy
-for file in sub_center.py sync_agent.py backup_manager.py rclone_manager.sh client_adapters.py adapter_manager.py center_transport.sh center_manager.sh restore_manager.py diagnostic_report.py node_probe.py ipv4_only.sh; do
+for file in sub_center.py sync_agent.py sync_tls.py backup_manager.py rclone_manager.sh client_adapters.py adapter_manager.py center_transport.sh center_manager.sh restore_manager.py diagnostic_report.py node_probe.py ipv4_only.sh; do
   [[ -f "$BASE_DIR/$file" ]] && install -m755 "$BASE_DIR/$file" "/usr/local/lib/vvv/$file"
 done
 python3 /usr/local/lib/vvv/client_adapters.py >/dev/null || fail "客户端适配器自检失败。"
@@ -267,7 +267,7 @@ import json,os,sys,tempfile
 path,domain,ip,port,transport,suffix,master,recovery=sys.argv[1:]
 obj={'schema':4,'address_mode':'domain' if domain else 'ip','domain':domain,'public_ip':ip,
  'public_port':int(port),'transport_mode':transport,'subscription_suffix':suffix,'base_url':'',
- 'subscription_url':'','api_base_url':f'http://{ip}:18081','listen_host':'0.0.0.0','listen_port':18081,
+ 'subscription_url':'','api_base_url':f'https://{ip}:18081','listen_host':'0.0.0.0','listen_port':18081,
  'master_token':master,'recovery_password':recovery,'refresh_hours':24}
 fd,tmp=tempfile.mkstemp(prefix='.config.',dir=os.path.dirname(path))
 with os.fdopen(fd,'w',encoding='utf-8') as f: json.dump(obj,f,ensure_ascii=False,indent=2); f.write('\n')
@@ -282,7 +282,7 @@ else
 import json,os,sys,tempfile
 path,ip=sys.argv[1:]
 obj=json.load(open(path,encoding='utf-8'))
-obj.update(schema=4,public_ip=ip,api_base_url=f'http://{ip}:18081',listen_host='0.0.0.0',listen_port=18081)
+obj.update(schema=4,public_ip=ip,api_base_url=f'https://{ip}:18081',listen_host='0.0.0.0',listen_port=18081)
 fd,tmp=tempfile.mkstemp(prefix='.config.',dir=os.path.dirname(path))
 with os.fdopen(fd,'w',encoding='utf-8') as f: json.dump(obj,f,ensure_ascii=False,indent=2); f.write('\n')
 os.chmod(tmp,0o600); os.replace(tmp,path)
@@ -301,6 +301,7 @@ write_services
 open_port "$SERVICE_PORT" tcp
 systemctl daemon-reload
 ensure_service vvv-sub.service restart 60
+curl --noproxy '*' -fsS --retry 20 --retry-connrefused --retry-delay 1 --max-time 3 "http://127.0.0.1:${SERVICE_PORT}/health" >/dev/null || fail "同步服务启动失败。"
 /usr/local/lib/vvv/center_transport.sh apply-initial || fail "订阅传输前端安装失败。"
 curl -fsS --connect-timeout 2 --max-time 4 "http://127.0.0.1:${SERVICE_PORT}/health" >/dev/null || fail "订阅中心内部服务未就绪。"
 install -m700 "$BASE_DIR/center_manager.sh" /usr/local/sbin/vvv-center

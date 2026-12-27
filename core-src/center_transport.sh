@@ -360,7 +360,7 @@ atomic_jq(){
 update_config_urls(){
   local mode="$1" base suffix api
   base="$(base_for "$mode")"; suffix="$(value '.subscription_suffix')"
-  api="http://$(value '.public_ip'):$(value '.listen_port')"
+  api="https://$(value '.public_ip'):$(value '.listen_port')"
   atomic_jq '.schema=4 | .transport_mode=$mode | .base_url=$base | .subscription_url=$url | .api_base_url=$api | .updated_at=(now|todate)' \
     --arg mode "$mode" --arg base "$base" --arg url "${base}/${suffix}" --arg api "$api"
   rewrite_registration_artifacts
@@ -369,10 +369,12 @@ update_config_urls(){
 rewrite_registration_artifacts(){
   local api master registration_code
   api="$(value '.api_base_url')"; master="$(value '.master_token')"
-  registration_code="$(python3 - "$api" "$master" <<'PY_VVC1'
+  registration_code="$(python3 - "$api" "$master" "$(value '.api_pin')" <<'PY_VVC1'
 import base64,hashlib,json,sys
-api,master=sys.argv[1:]
-obj={'schema':1,'type':'vvv-subscription-center','api_base_url':api,'master_token':master}
+api,master,pin=sys.argv[1:]
+if not api.startswith('https://') or len(pin)!=64:
+    raise SystemExit('订阅中心 TLS 尚未就绪')
+obj={'schema':1,'type':'vvv-subscription-center','api_base_url':api,'api_pin':pin,'master_token':master}
 raw=json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode()
 enc=base64.urlsafe_b64encode(raw).decode().rstrip('=')
 digest=hashlib.sha256(b'VVV-VVC1\0'+raw).hexdigest()[:20]
