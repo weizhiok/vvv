@@ -561,4 +561,5 @@ def smoke_test():
 
 if __name__ == '__main__':
     smoke_test()
-    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats()}, ensure_ascii=False))
+    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats(),
+                      'local_outputs': local_outputs(), 'default_upgrade_url': DEFAULT_UPGRADE_URL}, ensure_ascii=False))

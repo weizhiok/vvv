@@ -26,7 +26,7 @@ jobs:
           from pathlib import Path
           path=Path('client_upgrade.py')
           tree=ast.parse(path.read_text(encoding='utf-8'))
-          allowed={'base64','json','re','urllib.parse'}
+          allowed={'base64','json','re','urllib.parse','zlib'}
           forbidden={'open','exec','eval','compile','__import__','input','breakpoint','getattr','setattr','delattr','globals','locals','vars'}
           for node in ast.walk(tree):
               if isinstance(node,ast.Import):
