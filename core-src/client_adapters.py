@@ -7,7 +7,7 @@ import re
 import zlib
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
-VERSION = 9
+VERSION = 10
 DEFAULT_UPGRADE_URL = (
     "https://raw.githubusercontent.com/weizhiok/vvv/client-support/client_upgrade.py"
 )
@@ -46,6 +46,11 @@ def vless_uri(node):
         f"vless://{node['uuid']}@{node['server']}:{node['port']}?"
         f"{urlencode(params)}#{quote(node['name'], safe='')}"
     )
+
+
+def hy2_obfs(node):
+    # Legacy snapshots predate the mode field. Keep remote values out of option names.
+    return 'gecko' if node.get('obfs_type') == 'gecko' else 'salamander'
 
 
 def hy2_ports(node):
@@ -192,6 +197,7 @@ def render_nekobox_sn_links(nodes):
     lines = [
         _nekobox_vless_sn(node) if node['protocol'] == 'vless' else _nekobox_hy2_sn(node)
         for node in nodes
+        if node['protocol'] == 'vless' or hy2_obfs(node) == 'salamander'
     ]
     return '\n'.join(lines) + ('\n' if lines else '')
 
@@ -205,7 +211,7 @@ def endpoint_authority(server, port):
 
 def generic_hy2_uri(node, scheme='hysteria2'):
     params = [
-        ('obfs', 'salamander'),
+        ('obfs', hy2_obfs(node)),
         ('obfs-password', node['obfs_password']),
         ('sni', node['sni']),
         ('insecure', '1'),
@@ -224,7 +230,7 @@ def shadowrocket_hy2_uri(node):
     params = [
         ('peer', node['sni']),
         ('insecure', '1'),
-        ('obfs', 'salamander'),
+        ('obfs', hy2_obfs(node)),
         ('obfs-password', node['obfs_password']),
         ('fastopen', '1'),
         ('upmbps', str(client_up_mbps(node))),
@@ -244,7 +250,7 @@ def nekobox_hy2_uri(node):
     params = [
         ('sni', node['sni']),
         ('insecure', '1'),
-        ('obfs', 'salamander'),
+        ('obfs', hy2_obfs(node)),
         ('obfs-password', node['obfs_password']),
         ('mport', hy2_ports(node)),
     ]
@@ -336,7 +342,7 @@ def render_loon(nodes):
             lines.append(
                 f"{loon_name(node['name'])} = Hysteria2,{node['server']},{node['port']},"
                 f"{node['password']},sni={node['sni']},skip-cert-verify=true,fast-open=true,"
-                f"salamander-password={node['obfs_password']},server-ports={loon_q(hy2_ports(node))},"
+                f"{hy2_obfs(node)}-password={node['obfs_password']},server-ports={loon_q(hy2_ports(node))},"
                 f"hop-interval={fixed_hop_interval(node)},udp=true,block-quic=true,"
                 f"download-bandwidth={client_down_mbps(node)}"
             )
@@ -380,7 +386,7 @@ def render_mihomo_proxies(nodes, hop_interval, include_fast_open=False):
                 f'    password: {json.dumps(node["password"])}',
                 f'    up: "{client_up_mbps(node)} Mbps"',
                 f'    down: "{client_down_mbps(node)} Mbps"',
-                '    obfs: salamander',
+                f'    obfs: {hy2_obfs(node)}',
                 f'    obfs-password: {json.dumps(node["obfs_password"])}',
                 f'    sni: {node["sni"]}',
                 '    skip-cert-verify: true',
@@ -555,4 +561,5 @@ def smoke_test():
 
 if __name__ == '__main__':
     smoke_test()
-    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats()}, ensure_ascii=False))
+    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats(),
+                      'local_outputs': local_outputs(), 'default_upgrade_url': DEFAULT_UPGRADE_URL}, ensure_ascii=False))

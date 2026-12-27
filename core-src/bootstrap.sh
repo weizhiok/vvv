@@ -294,6 +294,7 @@ ask_proxy_parameters(){
   echo
   echo "========== 安装参数（全部前置设置） =========="
   echo
+  echo "全新安装的 Hysteria 2 默认使用 Gecko，已有节点沿用原设置。"
   echo "请选择要安装的代理协议："
   echo "1. 同时安装双协议（TCP + UDP）【默认】"
   echo "2. 只安装 VLESS + XTLS Vision + REALITY（TCP）"

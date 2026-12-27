@@ -49,7 +49,7 @@ XRAY_VERSION_SOURCE="备用稳定版"
 
 SING_BOX="/usr/local/bin/sing-box"
 SING_CFG="/etc/sing-box/config.json"
-SING_BOX_FALLBACK_VERSION="1.13.12"
+SING_BOX_FALLBACK_VERSION="1.14.11"
 SING_BOX_VERSION="$SING_BOX_FALLBACK_VERSION"
 SING_BOX_VERSION_SOURCE="备用稳定版"
 
@@ -1060,7 +1060,7 @@ initialize_state() {
       --arg fp "$(jq -r '.fingerprint' <<< "$meta")" \
       --arg pinhex "$(jq -r '.pin_hex' <<< "$meta")" \
       --arg pinb64 "$(jq -r '.public_key_sha256' <<< "$meta")" \
-      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_password:$obfs,direct_user:{name:"jp-direct-hy2",password:$password},reserve_users:$reserve}')"
+      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_type:"gecko",obfs_password:$obfs,direct_user:{name:"jp-direct-hy2",password:$password},reserve_users:$reserve}')"
   fi
 
   jq -n \
@@ -1167,7 +1167,7 @@ users.extend({"name":slot["name"],"password":slot["password"]} for slot in reser
 inbounds=[{
  "type":"hysteria2","tag":"hy2-in","listen":"0.0.0.0","listen_port":port,
  "up_mbps":limit_mbps,"down_mbps":limit_mbps,"ignore_client_bandwidth":False,"users":users,
- "obfs":{"type":"salamander","password":h["obfs_password"]},
+ "obfs":{"type":h.get("obfs_type","salamander"),"password":h["obfs_password"]},
  "tls":{"enabled":True,"server_name":h["server_name"],"alpn":["h3"],"min_version":"1.3",
         "certificate_path":h["certificate_path"],"key_path":h["key_path"]}
 }]
@@ -1461,7 +1461,7 @@ for slot_id,slot in slots.items():
     outbound={
       "type":"hysteria2","tag":"slot-out","server":relay['remote_ip'],"server_port":int(relay['remote_port']),
       "up_mbps":limit,"down_mbps":limit,"password":rh['outbound_password'],
-      "obfs":{"type":"salamander","password":rh['outbound_obfs_password']},
+      "obfs":{"type":rh.get("outbound_obfs_type","salamander"),"password":rh['outbound_obfs_password']},
       "tls":{"enabled":True,"server_name":rh['outbound_server_name'],"insecure":True,"alpn":["h3"],
              "min_version":"1.3","certificate_public_key_sha256":[rh['remote_certificate_public_key_sha256']]}
     }
@@ -1853,7 +1853,7 @@ PY_OVERWRITE
         --arg fp "$(jq -r '.fingerprint' "$material")" \
         --arg pinhex "$(jq -r '.pin_hex' "$material")" \
         --arg pinb64 "$(jq -r '.public_key_sha256' "$material")" \
-        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')"
+        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_type:"gecko",outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')"
     fi
     jq \
       --arg id "$relay_id" --arg name "$node_name" --arg ip "$remote_ip" --argjson port "$remote_port" \
@@ -2183,12 +2183,14 @@ if r.get("hy2"):
     rh=r["hy2"]; h=s["hy2"]
     payload["hy2"]={
       "japan_client_password":rh["client_password"],
+      "japan_obfs_type":h.get("obfs_type","salamander"),
       "japan_obfs_password":h["obfs_password"],
       "japan_server_name":h["server_name"],
       "japan_certificate_fingerprint":h["certificate_fingerprint"],
       "japan_certificate_pin_hex":h["certificate_pin_hex"],
       "japan_certificate_public_key_sha256":h["certificate_public_key_sha256"],
       "remote_password":rh["outbound_password"],
+      "remote_obfs_type":rh.get("outbound_obfs_type","salamander"),
       "remote_obfs_password":rh["outbound_obfs_password"],
       "remote_server_name":rh["outbound_server_name"],
       "remote_certificate_pem":rh["remote_certificate_pem"],

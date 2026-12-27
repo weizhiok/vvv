@@ -121,6 +121,7 @@ def nodes_from_host(doc):
             'id': node_id(doc['host_id'], 'hy2', key),
             'name': protocol_name(base, 'HY2'),
             'protocol': 'hysteria2', 'server': ip, 'port': int(port), 'password': password,
+            'obfs_type': hy2.get('obfs_type', 'salamander'),
             'sni': hy2.get('server_name'), 'obfs_password': hy2.get('obfs_password'),
             'pin': hy2.get('certificate_pin_hex'), 'udp': True, 'category': category,
             'temporary': temporary, 'expires_at': expires_at, 'expected_exit_ip': expected_exit_ip,

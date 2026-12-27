@@ -106,7 +106,7 @@ def build_sing(node, port, target):
         'outbounds': [{
             'type': 'hysteria2', 'tag': 'proxy', 'server': node['server'], 'server_port': int(node['port']),
             'up_mbps': int(node.get('limit_mbps') or 50), 'down_mbps': int(node.get('limit_mbps') or 50),
-            'password': node['password'], 'obfs': {'type': 'salamander', 'password': node['obfs_password']},
+            'password': node['password'], 'obfs': {'type': node.get('obfs_type', 'salamander'), 'password': node['obfs_password']},
             'tls': {'enabled': True, 'server_name': node['sni'], 'insecure': True, 'alpn': ['h3'], 'min_version': '1.3'},
         }],
         'route': {'final': 'proxy', 'auto_detect_interface': True},

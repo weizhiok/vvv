@@ -45,7 +45,7 @@ XRAY_VERSION="$XRAY_FALLBACK_VERSION"
 XRAY_VERSION_SOURCE="备用稳定版"
 SING_BOX="/usr/local/bin/sing-box"
 SING_CFG="/etc/vvv-landing/sing-box/config.json"
-SING_BOX_FALLBACK_VERSION="1.13.12"
+SING_BOX_FALLBACK_VERSION="1.14.11"
 SING_BOX_VERSION="$SING_BOX_FALLBACK_VERSION"
 SING_BOX_VERSION_SOURCE="备用稳定版"
 # Hysteria 2 每条连接及中转链路的上下行硬上限（Mbps）
@@ -404,6 +404,11 @@ PY_JPR3_DECODE
   fi
 
   if mode_has_hy2; then
+    JAPAN_HY2_MODE="$(printf '%s' "$PAIR_JSON" | jq -er '.hy2.japan_obfs_type // "salamander"')"
+    REMOTE_HY2_MODE="$(printf '%s' "$PAIR_JSON" | jq -er '.hy2.remote_obfs_type // "salamander"')"
+    for mode in "$JAPAN_HY2_MODE" "$REMOTE_HY2_MODE"; do
+      case "$mode" in gecko|salamander) ;; *) fail "不支持的 HY2 混淆类型" ;; esac
+    done
     JAPAN_HY2_PASSWORD="$(printf '%s' "$PAIR_JSON" | jq -er '.hy2.japan_client_password')"
     JAPAN_HY2_OBFS="$(printf '%s' "$PAIR_JSON" | jq -er '.hy2.japan_obfs_password')"
     JAPAN_HY2_SERVER_NAME="$(printf '%s' "$PAIR_JSON" | jq -er '.hy2.japan_server_name')"
@@ -924,7 +929,7 @@ write_sing_config() {
       "up_mbps": ${HY2_LIMIT_MBPS},
       "down_mbps": ${HY2_LIMIT_MBPS},
       "ignore_client_bandwidth": false,
-      "obfs": {"type": "salamander", "password": "${REMOTE_HY2_OBFS}"},
+      "obfs": {"type": "${REMOTE_HY2_MODE}", "password": "${REMOTE_HY2_OBFS}"},
       "tls": {
         "enabled": true,
         "server_name": "${REMOTE_HY2_SERVER_NAME}",
@@ -951,7 +956,7 @@ write_sing_config() {
       "up_mbps": ${HY2_LIMIT_MBPS},
       "down_mbps": ${HY2_LIMIT_MBPS},
       "password": "${JAPAN_HY2_PASSWORD}",
-      "obfs": {"type": "salamander", "password": "${JAPAN_HY2_OBFS}"},
+      "obfs": {"type": "${JAPAN_HY2_MODE}", "password": "${JAPAN_HY2_OBFS}"},
       "tls": {
         "enabled": true,
         "server_name": "${JAPAN_HY2_SERVER_NAME}",

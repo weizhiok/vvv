@@ -4,6 +4,8 @@ umask 077
 
 SING_BOX="${1:?用法：hy2_bandwidth_compat_validation.sh SING_BOX}"
 WORK="$(mktemp -d /tmp/vvv-hy2-compat.XXXXXX)"
+OBFS="${2:-salamander}"
+case "$OBFS" in salamander|gecko) ;; *) exit 2 ;; esac
 PIDS=()
 
 cleanup() {
@@ -71,7 +73,7 @@ cat > "$WORK/server.json" <<EOF_SERVER
     "down_mbps": 50,
     "ignore_client_bandwidth": false,
     "users": [{"name": "compat-user", "password": "compat-password"}],
-    "obfs": {"type": "salamander", "password": "compat-obfs"},
+    "obfs": {"type": "${OBFS}", "password": "compat-obfs"},
     "tls": {
       "enabled": true,
       "server_name": "hy2.test.local",
@@ -113,7 +115,7 @@ run_client() {
     "server": "127.0.0.1",
     "server_port": ${HY2_PORT},
     "password": "compat-password"${bandwidth_json},
-    "obfs": {"type": "salamander", "password": "compat-obfs"},
+    "obfs": {"type": "${OBFS}", "password": "compat-obfs"},
     "tls": {"enabled": true, "server_name": "hy2.test.local", "insecure": true, "alpn": ["h3"], "min_version": "1.3"}
   }],
   "route": {"final": "proxy", "auto_detect_interface": true}
@@ -128,7 +130,7 @@ EOF_CLIENT
     return 1
   }
   local result
-  result="$(curl -fsS --socks5-hostname "127.0.0.1:${local_port}" --connect-timeout 5 --max-time 20 "http://127.0.0.1:${HTTP_PORT}/probe.txt" || true)"
+  result="$(curl -fsS --noproxy "" --socks5-hostname "127.0.0.1:${local_port}" --connect-timeout 5 --max-time 20 "http://127.0.0.1:${HTTP_PORT}/probe.txt" || true)"
   if [[ "$result" != VVV-HY2-COMPAT-OK ]]; then
     echo "HY2 ${mode} 真实握手失败。" >&2
     tail -n 100 "$WORK/server.log" >&2 || true
@@ -137,7 +139,7 @@ EOF_CLIENT
   fi
   kill "$client_pid" >/dev/null 2>&1 || true
   wait "$client_pid" >/dev/null 2>&1 || true
-  echo "PASS HY2 ${mode} real handshake"
+  echo "PASS HY2 ${OBFS} ${mode} real handshake"
 }
 
 run_client without-bandwidth

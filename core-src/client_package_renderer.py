@@ -307,6 +307,7 @@ def hy2_node(base, state, password):
         'name': protocol_name(base, 'HY2'), 'protocol': 'hysteria2',
         'server': state['public_ip'], 'port': int(state['listen_port']),
         'ports': ports, 'hop_interval_seconds': interval, 'password': password,
+        'obfs_type': hy2.get('obfs_type', 'salamander'),
         'sni': hy2['server_name'], 'obfs_password': hy2['obfs_password'],
         'pin': hy2.get('certificate_pin_hex', ''),
         'fingerprint': hy2.get('certificate_fingerprint', ''),
@@ -433,6 +434,7 @@ def landing_nodes(state):
         }},
         'hy2': {
             'server_name': (state.get('hy2') or {}).get('japan_server_name'),
+            'obfs_type': (state.get('hy2') or {}).get('japan_obfs_type', 'salamander'),
             'obfs_password': (state.get('hy2') or {}).get('japan_obfs_password'),
             'certificate_pin_hex': (state.get('hy2') or {}).get('japan_certificate_pin_hex', ''),
             'certificate_fingerprint': (state.get('hy2') or {}).get('japan_certificate_fingerprint', ''),
