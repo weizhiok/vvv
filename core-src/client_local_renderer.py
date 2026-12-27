@@ -91,11 +91,11 @@ def vless_node(name, server, port, uuid, sni, public_key, short_id, udp=True):
 
 
 def hy2_node(name, server, port, password, sni, obfs, pin='', fingerprint='', limit=50,
-             ports=None, hop_interval=30):
+             ports=None, hop_interval=30, obfs_type='salamander'):
     return {
         'name': protocol_name(name, 'HY2'), 'protocol': 'hysteria2',
         'server': str(server), 'port': int(port), 'password': str(password),
-        'sni': str(sni), 'obfs_password': str(obfs), 'pin': str(pin),
+        'sni': str(sni), 'obfs_type': obfs_type, 'obfs_password': str(obfs), 'pin': str(pin),
         'fingerprint': str(fingerprint), 'limit_mbps': int(limit),
         'client_up_mbps': 30, 'client_down_mbps': 50, 'udp': True,
         'ports': str(ports or port), 'hop_interval_seconds': int(hop_interval or 30),
@@ -134,7 +134,7 @@ def main_contexts(state, root='/'):
                                   hy2.get('server_name'), hy2.get('obfs_password'),
                                   hy2.get('certificate_pin_hex', ''),
                                   hy2.get('certificate_fingerprint', ''), limit,
-                                  hop_ports, hop_interval))
+                                  hop_ports, hop_interval, hy2.get('obfs_type', 'salamander')))
         return decorate_subscription(nodes, identity, stable_key)
 
     direct_nodes = build(
@@ -219,7 +219,7 @@ def landing_contexts(state, root='/'):
                               hy2.get('japan_server_name'), hy2.get('japan_obfs_password'),
                               hy2.get('japan_certificate_pin_hex', ''),
                               hy2.get('japan_certificate_fingerprint', ''), limit,
-                              hop_ports, hop_interval))
+                              hop_ports, hop_interval, hy2.get('japan_obfs_type', 'salamander')))
     return [{
         'id': 'landing', 'title': '中转客户端节点',
         'metadata': [f'线路：{name}', f'日本入口：{server}:{port}',
