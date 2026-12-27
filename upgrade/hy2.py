@@ -356,12 +356,20 @@ PATCHES = {
             "SING_BOX=\"/usr/local/bin/sing-box\"\nSING_CFG=\"/etc/sing-box/config.json\"\nSING_BOX_FALLBACK_VERSION=\"1.14.11\"\nSING_BOX_VERSION=\"$SING_BOX_FALLBACK_VERSION\"\nSING_BOX_VERSION_SOURCE=\"备用稳定版\"\n"
         ],
         [
+            "      --arg pinhex \"$(jq -r '.pin_hex' <<< \"$meta\")\" \\\n      --arg pinb64 \"$(jq -r '.public_key_sha256' <<< \"$meta\")\" \\\n      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_password:$obfs,direct_user:{name:\"jp-direct-hy2\",password:$password},reserve_users:$reserve}')\"\n  fi\n\n",
+            "      --arg pinhex \"$(jq -r '.pin_hex' <<< \"$meta\")\" \\\n      --arg pinb64 \"$(jq -r '.public_key_sha256' <<< \"$meta\")\" \\\n      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_type:\"gecko\",obfs_password:$obfs,direct_user:{name:\"jp-direct-hy2\",password:$password},reserve_users:$reserve}')\"\n  fi\n\n"
+        ],
+        [
             " \"type\":\"hysteria2\",\"tag\":\"hy2-in\",\"listen\":\"0.0.0.0\",\"listen_port\":port,\n \"up_mbps\":limit_mbps,\"down_mbps\":limit_mbps,\"ignore_client_bandwidth\":False,\"users\":users,\n \"obfs\":{\"type\":\"salamander\",\"password\":h[\"obfs_password\"]},\n \"tls\":{\"enabled\":True,\"server_name\":h[\"server_name\"],\"alpn\":[\"h3\"],\"min_version\":\"1.3\",\n        \"certificate_path\":h[\"certificate_path\"],\"key_path\":h[\"key_path\"]}\n",
             " \"type\":\"hysteria2\",\"tag\":\"hy2-in\",\"listen\":\"0.0.0.0\",\"listen_port\":port,\n \"up_mbps\":limit_mbps,\"down_mbps\":limit_mbps,\"ignore_client_bandwidth\":False,\"users\":users,\n \"obfs\":{\"type\":h.get(\"obfs_type\",\"salamander\"),\"password\":h[\"obfs_password\"]},\n \"tls\":{\"enabled\":True,\"server_name\":h[\"server_name\"],\"alpn\":[\"h3\"],\"min_version\":\"1.3\",\n        \"certificate_path\":h[\"certificate_path\"],\"key_path\":h[\"key_path\"]}\n"
         ],
         [
             "      \"type\":\"hysteria2\",\"tag\":\"slot-out\",\"server\":relay['remote_ip'],\"server_port\":int(relay['remote_port']),\n      \"up_mbps\":limit,\"down_mbps\":limit,\"password\":rh['outbound_password'],\n      \"obfs\":{\"type\":\"salamander\",\"password\":rh['outbound_obfs_password']},\n      \"tls\":{\"enabled\":True,\"server_name\":rh['outbound_server_name'],\"insecure\":True,\"alpn\":[\"h3\"],\n             \"min_version\":\"1.3\",\"certificate_public_key_sha256\":[rh['remote_certificate_public_key_sha256']]}\n",
             "      \"type\":\"hysteria2\",\"tag\":\"slot-out\",\"server\":relay['remote_ip'],\"server_port\":int(relay['remote_port']),\n      \"up_mbps\":limit,\"down_mbps\":limit,\"password\":rh['outbound_password'],\n      \"obfs\":{\"type\":rh.get(\"outbound_obfs_type\",\"salamander\"),\"password\":rh['outbound_obfs_password']},\n      \"tls\":{\"enabled\":True,\"server_name\":rh['outbound_server_name'],\"insecure\":True,\"alpn\":[\"h3\"],\n             \"min_version\":\"1.3\",\"certificate_public_key_sha256\":[rh['remote_certificate_public_key_sha256']]}\n"
+        ],
+        [
+            "        --arg pinhex \"$(jq -r '.pin_hex' \"$material\")\" \\\n        --arg pinb64 \"$(jq -r '.public_key_sha256' \"$material\")\" \\\n        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')\"\n    fi\n    jq \\\n",
+            "        --arg pinhex \"$(jq -r '.pin_hex' \"$material\")\" \\\n        --arg pinb64 \"$(jq -r '.public_key_sha256' \"$material\")\" \\\n        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_type:\"gecko\",outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')\"\n    fi\n    jq \\\n"
         ],
         [
             "    payload[\"hy2\"]={\n      \"japan_client_password\":rh[\"client_password\"],\n      \"japan_obfs_password\":h[\"obfs_password\"],\n      \"japan_server_name\":h[\"server_name\"],\n",
@@ -422,6 +430,10 @@ PATCHES = {
         [
             "                f'    up: \"{client_up_mbps(node)} Mbps\"',\n                f'    down: \"{client_down_mbps(node)} Mbps\"',\n                '    obfs: salamander',\n                f'    obfs-password: {json.dumps(node[\"obfs_password\"])}',\n                f'    sni: {node[\"sni\"]}',\n",
             "                f'    up: \"{client_up_mbps(node)} Mbps\"',\n                f'    down: \"{client_down_mbps(node)} Mbps\"',\n                f'    obfs: {hy2_obfs(node)}',\n                f'    obfs-password: {json.dumps(node[\"obfs_password\"])}',\n                f'    sni: {node[\"sni\"]}',\n"
+        ],
+        [
+            "if __name__ == '__main__':\n    smoke_test()\n    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats()}, ensure_ascii=False))\n",
+            "if __name__ == '__main__':\n    smoke_test()\n    print(json.dumps({'ok': True, 'version': VERSION, 'formats': available_formats(),\n                      'local_outputs': local_outputs(), 'default_upgrade_url': DEFAULT_UPGRADE_URL}, ensure_ascii=False))\n"
         ]
     ],
     "client_local_renderer.py": [

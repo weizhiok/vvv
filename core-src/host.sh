@@ -1060,7 +1060,7 @@ initialize_state() {
       --arg fp "$(jq -r '.fingerprint' <<< "$meta")" \
       --arg pinhex "$(jq -r '.pin_hex' <<< "$meta")" \
       --arg pinb64 "$(jq -r '.public_key_sha256' <<< "$meta")" \
-      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_password:$obfs,direct_user:{name:"jp-direct-hy2",password:$password},reserve_users:$reserve}')"
+      '{server_name:$server_name,certificate_path:$cert,key_path:$key,certificate_fingerprint:$fp,certificate_pin_hex:$pinhex,certificate_public_key_sha256:$pinb64,obfs_type:"gecko",obfs_password:$obfs,direct_user:{name:"jp-direct-hy2",password:$password},reserve_users:$reserve}')"
   fi
 
   jq -n \
@@ -1853,7 +1853,7 @@ PY_OVERWRITE
         --arg fp "$(jq -r '.fingerprint' "$material")" \
         --arg pinhex "$(jq -r '.pin_hex' "$material")" \
         --arg pinb64 "$(jq -r '.public_key_sha256' "$material")" \
-        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')"
+        '{client_user:$client_user,client_password:$client_password,reserve_slot:$reserve_slot,outbound_password:$outbound_password,outbound_obfs_type:"gecko",outbound_obfs_password:$outbound_obfs,outbound_tag:$outtag,test_inbound_tag:$testtag,test_socks_port:$testport,outbound_server_name:$server_name,remote_certificate_pem:$cert_pem,remote_key_pem:$key_pem,remote_certificate_fingerprint:$fp,remote_certificate_pin_hex:$pinhex,remote_certificate_public_key_sha256:$pinb64}')"
     fi
     jq \
       --arg id "$relay_id" --arg name "$node_name" --arg ip "$remote_ip" --argjson port "$remote_port" \

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 import base64
 import json
+import re
+import subprocess
 import io
 from contextlib import redirect_stdout
 from pathlib import Path
@@ -74,6 +76,42 @@ class Migration(unittest.TestCase):
             self.assertEqual(migration.transform(name, old.encode()), new)
         with self.assertRaises(RuntimeError):
             migration.transform('host.sh', b'unrecognized')
+
+    def test_new_direct_and_relay_default_gecko(self):
+        # Execute the real jq constructors without changing the host or starting services.
+        script = (ROOT / 'core-src/host.sh').read_text()
+        state = sample(1)
+        for marker, field in [('{server_name:$server_name,certificate_path:', 'obfs_type'),
+                              ('{client_user:$client_user,client_password:', 'outbound_obfs_type')]:
+            expr = next(x for x in script.splitlines() if marker in x).split("'")[1]
+            args = ['jq', '-n']
+            for arg in sorted(set(re.findall(r'\$([a-zA-Z0-9_]+)', expr))):
+                args.extend(['--arg', arg, arg])
+            node = json.loads(subprocess.check_output([*args, expr]))
+            self.assertEqual(node[field], 'gecko')
+            if field == 'obfs_type':
+                state['hy2'] = node
+                node['reserve_users'] = []
+                node['certificate_fingerprint'] = 'a'
+                node['certificate_pin_hex'] = 'b'
+                node['certificate_public_key_sha256'] = 'c'
+            else:
+                state['relays'] = [dict(id='r', name='test', remote_ip='192.0.2.3', remote_port=553, hy2=node)]
+        state.update(xray_version='test', sing_box_version='1.14.11')
+        key_code = script.split("<<'PY_JPR3'\n")[1].split('\nPY_JPR3')[0]
+        entry_code = script.split("<<'PY_BUILD_SING'\n")[1].split('\nPY_BUILD_SING')[0]
+        ticket = json.dumps(dict(relay_id='r',api_base_url='http://192.0.2.1:18081',registration_token='test'))
+        for expected in ('gecko','salamander'):
+            if expected == 'salamander':
+                del state['hy2']['obfs_type']
+                del state['relays'][0]['hy2']['outbound_obfs_type']
+            migration.STATE.write_bytes(migration.dump(state))
+            subprocess.run([sys.executable,'-c',entry_code,migration.STATE,migration.DIRECT,'50'],check=True)
+            self.assertEqual(migration.read(migration.DIRECT)['inbounds'][0]['obfs']['type'],expected)
+            key = subprocess.check_output([sys.executable,'-c',key_code,migration.STATE,'r',ticket]).split(b'.')[1]
+            hy2 = json.loads(zlib.decompress(base64.urlsafe_b64decode(key+b'==')))['hy2']
+            self.assertEqual(hy2['japan_obfs_type'],expected)
+            self.assertEqual(hy2['remote_obfs_type'],expected)
 
     def test_mixed(self):
         hosts = [dict(host_id=str(i), state=sample(i), role='direct' if i > 1 else 'center')

@@ -37,6 +37,12 @@ vps
 - 订阅传输、域名/IP、端口和统一后缀；
 - VVC1 订阅中心对接码或 JPR3 中转副机密钥。
 
+## Hysteria 2 新装与升级
+
+新装默认保留 VLESS + Hysteria 2 双协议，HY2 使用 Gecko。新建中转线路的落地连接也默认使用 Gecko。现有入口和旧对接码保留原模式，历史记录缺少混淆类型时沿用 Salamander。升级后请从主机重新导出对接码，不要复用旧码安装新的落地机。
+
+已有机器请按 [分批迁移说明](docs/HY2_MIGRATION.md) 操作。Loon 刷新订阅将取得各入口当前的实际配置。仅刷新订阅不会更新服务器程序。
+
 ## Hysteria 2 带宽与兼容性
 
 Hysteria 2 使用 sing-box 服务端的 `up_mbps`、`down_mbps`，并保持 `ignore_client_bandwidth=false`：

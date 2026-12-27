@@ -199,7 +199,9 @@ log 'Run actual core configuration checks'
 for cfg in "$WORK"/vless-active/*.json; do "$XRAY" run -test -format=json -config "$cfg"; done
 "$SING_BOX" check -c "$WORK/sing-active.json"
 for cfg in "$WORK"/hy2-active/*.json; do "$SING_BOX" check -c "$cfg"; done
+python3 "$ROOT/tests/test_hy2_migration.py"
 bash "$ROOT/tests/hy2_bandwidth_compat_validation.sh" "$SING_BOX"
+bash "$ROOT/tests/hy2_bandwidth_compat_validation.sh" "$SING_BOX" gecko
 sha256sum "$WORK/xray-empty.json" "$WORK/xray-active.json"
 sha256sum "$WORK/sing-empty.json" "$WORK/sing-active.json"
 
