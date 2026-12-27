@@ -29,6 +29,7 @@ BACKUP_RE = re.compile(r'^VVV_(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2}-\d{2})_([A-Za-z0-
 
 CONFIG_FILES = [
     Path('/etc/vvv-sub/config.json'),
+    Path('/etc/vvv-sub/sync-api.pem'),
     Path('/var/lib/vvv-sub/registry.json'),
     Path('/var/lib/vvv-sub/node-overrides.json'),
     Path('/var/lib/vvv-sub/node-order.json'),

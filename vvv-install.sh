@@ -152,7 +152,7 @@ echo "正在下载 VVV 普通源码……"
 curl -4fsSL --retry 5 --retry-all-errors "$RAW/core-src/bootstrap.sh?v=$nonce" -o "$TMP/app/bootstrap.sh" || fail "下载 bootstrap.sh 失败。"
 curl -4fsSL --retry 5 --retry-all-errors "$RAW/src/prepare.py?v=$nonce" -o "$TMP/prepare.py" || fail "下载 prepare.py 失败。"
 curl -4fsSL --retry 5 --retry-all-errors "$RAW/src/validate_embedded_python.py?v=$nonce" -o "$TMP/validate_embedded_python.py" || fail "下载内嵌 Python 检查器失败。"
-files=(host.sh landing.sh ipv4_only.sh center_install.sh register_sync.sh vvv_manager.sh sub_center.py sync_agent.py backup_manager.py rclone_manager.sh client_adapters.py client_package_renderer.py name_guard_runtime.py name_guard_installer.py debian_compat.py adapter_manager.py client_upgrade_engine.py client_local_renderer.py hy2_port_hop.py hy2_port_hop.sh center_transport.sh center_manager.sh restore_manager.py diagnostic_report.py node_probe.py)
+files=(host.sh landing.sh ipv4_only.sh center_install.sh register_sync.sh vvv_manager.sh sub_center.py sync_agent.py sync_tls.py backup_manager.py rclone_manager.sh client_adapters.py client_package_renderer.py name_guard_runtime.py name_guard_installer.py debian_compat.py adapter_manager.py client_upgrade_engine.py client_local_renderer.py hy2_port_hop.py hy2_port_hop.sh center_transport.sh center_manager.sh restore_manager.py diagnostic_report.py node_probe.py)
 for file in "${files[@]}"; do
   printf '  下载 %s\n' "$file"
   curl -4fsSL --retry 5 --retry-all-errors "$RAW/core-src/$file?v=$nonce-$file" -o "$TMP/app/$file" || fail "下载 $file 失败。"
@@ -171,7 +171,7 @@ sh -n "$TMP/app/ipv4_only.sh" || fail "ipv4_only.sh 语法检查失败。"
 # 在任何角色安装前先从服务器源头关闭 IPv6；之后 bootstrap/各角色还会幂等复核。
 . "$TMP/app/ipv4_only.sh"
 vvv_enforce_ipv4_only || fail "无法强制启用 IPv4-only。"
-python3 -m py_compile "$TMP/app/sub_center.py" "$TMP/app/sync_agent.py" "$TMP/app/backup_manager.py" "$TMP/app/client_adapters.py" "$TMP/app/client_package_renderer.py" "$TMP/app/name_guard_runtime.py" "$TMP/app/name_guard_installer.py" "$TMP/app/debian_compat.py" "$TMP/app/adapter_manager.py" "$TMP/app/client_upgrade_engine.py" "$TMP/app/client_local_renderer.py" "$TMP/app/hy2_port_hop.py" "$TMP/app/restore_manager.py" "$TMP/app/diagnostic_report.py" "$TMP/app/node_probe.py" || fail "Python 模块语法检查失败。"
+python3 -m py_compile "$TMP/app/sub_center.py" "$TMP/app/sync_agent.py" "$TMP/app/sync_tls.py" "$TMP/app/backup_manager.py" "$TMP/app/client_adapters.py" "$TMP/app/client_package_renderer.py" "$TMP/app/name_guard_runtime.py" "$TMP/app/name_guard_installer.py" "$TMP/app/debian_compat.py" "$TMP/app/adapter_manager.py" "$TMP/app/client_upgrade_engine.py" "$TMP/app/client_local_renderer.py" "$TMP/app/hy2_port_hop.py" "$TMP/app/restore_manager.py" "$TMP/app/diagnostic_report.py" "$TMP/app/node_probe.py" || fail "Python 模块语法检查失败。"
 python3 "$TMP/app/client_adapters.py" >/dev/null || fail "客户端适配器自检失败。"
 
 # 新源码先复制到 /usr/local/lib 同一文件系统的暂存目录。
@@ -198,6 +198,7 @@ SOURCE_STAGING=""
 # 客户端支持运行时在角色安装前单独落盘。后期“升级客户端支持”只会
 # 替换客户端适配器并重绘客户端文件，不会重新进入完整安装器。
 install -d -m700 /usr/local/lib/vvv
+install -m755 "$SOURCE_TARGET/sync_tls.py" /usr/local/lib/vvv/sync_tls.py
 install -m755 "$SOURCE_TARGET/client_upgrade_engine.py" /usr/local/lib/vvv/client_upgrade_engine.py
 install -m755 "$SOURCE_TARGET/client_local_renderer.py" /usr/local/lib/vvv/client_local_renderer.py
 install -m755 "$SOURCE_TARGET/name_guard_runtime.py" /usr/local/lib/vvv/name_guard_runtime.py

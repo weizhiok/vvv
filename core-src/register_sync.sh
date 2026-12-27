@@ -5,7 +5,10 @@ BASE_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 role="${1:?role}"
 code="${2:-}"
 install -d -m700 /etc/vvv /usr/local/lib/vvv
-install -m755 "$BASE_DIR/sync_agent.py" /usr/local/lib/vvv/sync_agent.py
+if [[ "$BASE_DIR" != /usr/local/lib/vvv ]]; then
+  install -m755 "$BASE_DIR/sync_tls.py" /usr/local/lib/vvv/sync_tls.py
+  install -m755 "$BASE_DIR/sync_agent.py" /usr/local/lib/vvv/sync_agent.py
+fi
 
 if [[ -n "$code" ]]; then
   python3 /usr/local/lib/vvv/sync_agent.py register "$code" "$role" >/dev/null

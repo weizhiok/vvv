@@ -68,11 +68,11 @@ def test_install_menu_and_upfront_parameters():
 def test_vvc1_ip_only_contract():
     sync = load('sync_agent_test', CORE / 'sync_agent.py')
     payload = {'schema': 1, 'type': 'vvv-subscription-center',
-               'api_base_url': 'http://198.51.100.10:18081', 'master_token': 'master'}
+               'api_base_url': 'https://198.51.100.10:18081', 'api_pin': 'a'*64, 'master_token': 'master'}
     code = sync.encode_vvc1(payload)
     require(sync.decode_vvc1(code) == payload, 'VVC1 编解码不一致')
     try:
-        sync.decode_vvc1(sync.encode_vvc1({**payload, 'api_base_url': 'http://sub.example.com:18081'}))
+        sync.decode_vvc1(sync.encode_vvc1({**payload, 'api_base_url': 'https://sub.example.com:18081'}))
     except ValueError as exc:
         require('不能使用域名' in str(exc), 'VVC1 域名错误提示不明确')
     else:
@@ -97,7 +97,7 @@ def test_transports_and_management():
     require('enable-https' not in transport and '开启 HTTPS 传输' not in manager, '仍保留 HTTP 自动升级 HTTPS')
     require('只有直接 HTTPS 可以切换到 Tunnel' in transport and '只有 Tunnel 可以切换到直接 HTTPS' in transport,
             '安全模式切换边界不完整')
-    require("api=\"http://$(value '.public_ip'):$(value '.listen_port')\"" in transport, '副机 API 不是固定 IP 地址')
+    require("api=\"https://$(value '.public_ip'):$(value '.listen_port')\"" in transport, '副机 API 不是固定 IP 地址')
     for token in (
         '2>"$error_log"', 'next_progress=10', 'elapsed >= next_progress',
         '正在等待 HTTPS 证书和统一订阅入口就绪',

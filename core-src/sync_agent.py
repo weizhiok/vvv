@@ -13,7 +13,6 @@ import time
 import zlib
 from pathlib import Path
 from urllib.parse import urlparse
-from urllib.request import Request, urlopen
 
 CFG = Path('/etc/vvv/client.json')
 CENTER_CFG = Path('/etc/vvv-sub/config.json')
@@ -38,14 +37,12 @@ def atomic(path, obj):
     os.replace(temporary, path)
 
 
-def post(url, token, obj):
-    data = json.dumps(obj, ensure_ascii=False).encode()
-    headers = {'Content-Type': 'application/json', 'User-Agent': 'VVV-Sync/5.0'}
-    if token:
-        headers['Authorization'] = 'Bearer ' + token
-    request = Request(url, data=data, method='POST', headers=headers)
-    with urlopen(request, timeout=30) as response:
-        return json.loads(response.read().decode())
+def post(url, token, obj, pin=None):
+    from sync_tls import request
+    if pin is None:
+        pin = (read(CFG) or {}).get('api_pin')
+    base, endpoint = url.rsplit('/api/v1/', 1)
+    return request(base, pin, '/api/v1/' + endpoint, token, obj)
 
 
 def encode_vvc1(payload):
@@ -72,7 +69,7 @@ def decode_vvc1(code):
         raise ValueError(f'VVC1 无法解析：{exc}') from exc
     if obj.get('schema') != 1 or obj.get('type') != 'vvv-subscription-center':
         raise ValueError('VVC1 用途错误。')
-    _validate_api(obj.get('api_base_url'))
+    _validate_api(obj.get('api_base_url'), obj.get('api_pin'))
     if not str(obj.get('master_token') or ''):
         raise ValueError('VVC1 缺少注册授权。')
     return obj
@@ -98,7 +95,7 @@ def decode_jpr3(code):
     bootstrap = obj.get('subscription_bootstrap')
     if not isinstance(bootstrap, dict):
         raise ValueError('该 JPR3 没有订阅中心注册票据。请先把中转主机注册到订阅中心，再重新生成 JPR3。')
-    _validate_api(bootstrap.get('api_base_url'))
+    _validate_api(bootstrap.get('api_base_url'), bootstrap.get('api_pin'))
     if not str(bootstrap.get('relay_id') or '') or not str(bootstrap.get('registration_token') or ''):
         raise ValueError('JPR3 中的订阅注册票据不完整。')
     if str(bootstrap.get('relay_id')) != str(obj.get('relay_id')):
@@ -106,12 +103,14 @@ def decode_jpr3(code):
     return obj, bootstrap
 
 
-def _validate_api(value):
+def _validate_api(value, pin):
     parsed = urlparse(str(value or ''))
-    if parsed.scheme != 'http' or not parsed.hostname:
+    if parsed.scheme != 'https' or not parsed.hostname or parsed.username is not None or parsed.path not in ('', '/') or parsed.query or parsed.fragment:
         raise ValueError('订阅中心 API 地址无效。')
+    if not re.fullmatch(r'[0-9a-f]{64}', pin or ''):
+        raise ValueError('对接码缺少同步证书指纹，请从主机重新导出。')
     try:
-        ipaddress.ip_address(parsed.hostname)
+        ipaddress.IPv4Address(parsed.hostname)
     except ValueError as exc:
         raise ValueError('订阅中心 API 必须使用 IP 地址，不能使用域名。') from exc
 
@@ -177,11 +176,11 @@ def regenerate_local_clients():
     return True
 
 
-def save_registration(role, public_api, api_base, response, method):
+def save_registration(role, public_api, api_base, response, method, pin=None):
     current = time.time()
     obj = {
         'schema': 5,
-        'api_base_url': public_api,
+        'api_base_url': public_api, 'api_pin': pin,
         'effective_api_base_url': api_base,
         'center_ip': urlparse(public_api).hostname,
         'host_id': stable_id(),
@@ -208,13 +207,13 @@ def register(code, role):
         public_api = str(bootstrap['api_base_url']).rstrip('/')
         api_base = local_api_for(role, public_api)
         payload.update(relay_id=bootstrap['relay_id'], registration_token=bootstrap['registration_token'])
-        response = require_registration_success(post(api_base + '/api/v1/register-ticket', '', payload))
-        return save_registration(role, public_api, api_base, response, 'JPR3-ticket')
+        response = require_registration_success(post(api_base + '/api/v1/register-ticket', '', payload, bootstrap['api_pin']))
+        return save_registration(role, public_api, api_base, response, 'JPR3-ticket', bootstrap['api_pin'])
     decoded = decode_vvc1(value)
     public_api = str(decoded['api_base_url']).rstrip('/')
     api_base = local_api_for(role, public_api)
-    response = require_registration_success(post(api_base + '/api/v1/register', decoded['master_token'], payload))
-    return save_registration(role, public_api, api_base, response, 'VVC1')
+    response = require_registration_success(post(api_base + '/api/v1/register', decoded['master_token'], payload, decoded['api_pin']))
+    return save_registration(role, public_api, api_base, response, 'VVC1', decoded['api_pin'])
 
 
 def sync(emit=True):
@@ -275,7 +274,7 @@ def update_center_ip(new_ip):
     parsed = urlparse(str(cfg.get('api_base_url') or ''))
     port = parsed.port or 18081
     cfg['center_ip'] = str(ip)
-    cfg['api_base_url'] = f'http://{ip}:{port}'
+    cfg['api_base_url'] = f'https://{ip}:{port}'
     if not str(cfg.get('effective_api_base_url') or '').startswith('http://127.0.0.1:'):
         cfg['effective_api_base_url'] = cfg['api_base_url']
     atomic(CFG, cfg)

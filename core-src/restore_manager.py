@@ -23,7 +23,7 @@ LOG = Path('/root') / f"VVV-恢复日志-{datetime.now().strftime('%Y%m%d-%H%M%S
 BACKUP_RE = re.compile(r'^VVV_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_[A-Za-z0-9_-]{1,64}_[A-F0-9]{8}\.enc$')
 ALLOWED_EXACT = {
     'manifest.json',
-    'etc/vvv-sub/config.json', 'etc/vvv-sub/cloud.json', 'etc/vvv-sub/cloudflared.token',
+    'etc/vvv-sub/config.json', 'etc/vvv-sub/sync-api.pem', 'etc/vvv-sub/cloud.json', 'etc/vvv-sub/cloudflared.token',
     'var/lib/vvv-sub/registry.json', 'var/lib/vvv-sub/node-overrides.json', 'var/lib/vvv-sub/node-order.json',
     'etc/jp-relay/state.json', 'etc/jp-relay/landing-state.json', 'etc/jp-relay/pairing-key.txt',
     'var/lib/vvv-sub/relay-tickets.json',
@@ -247,7 +247,7 @@ def patch_restored_state(password, provider):
     center = Path('/etc/vvv-sub/config.json')
     if center.exists():
         obj = json.loads(center.read_text(encoding='utf-8'))
-        obj.update(schema=4, public_ip=current_ip, api_base_url=f'http://{current_ip}:18081', listen_host='0.0.0.0', listen_port=18081, recovery_password=password)
+        obj.update(schema=4, public_ip=current_ip, api_base_url=f'https://{current_ip}:18081', listen_host='0.0.0.0', listen_port=18081, recovery_password=password)
         center.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + '\n', encoding='utf-8'); os.chmod(center, 0o600)
         cloud = Path('/etc/vvv-sub/cloud.json')
         cloud.write_text(json.dumps({'schema': 2, 'enabled': True, 'provider': provider, 'remote': REMOTE, 'folder': ROOT, 'restored_at': datetime.now(timezone.utc).isoformat()}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
