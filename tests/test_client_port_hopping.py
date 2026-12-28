@@ -61,7 +61,7 @@ def main():
     loon = adapters.render('loon', [node]).strip()
     assert loon == (
         'JP-HY2-203.0.113.1:443 = Hysteria2,203.0.113.1,443,test-password,'
-        'sni=jp-hy2.jp-relay.local,skip-cert-verify=true,fast-open=true,'
+        'sni=jp-hy2.jp-relay.local,skip-cert-verify=false,tls-cert-sha256=' + 'ab' * 32 + ',fast-open=true,'
         'salamander-password=test-obfs,server-ports="443,20000-50000",'
         'hop-interval=30,udp=true,block-quic=true,download-bandwidth=50'
     ), loon

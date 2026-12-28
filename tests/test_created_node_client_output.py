@@ -139,6 +139,8 @@ def main():
             '【Shadowrocket 分享链接】',
             '【NekoBox For Android】',
             '【Clash Verge Rev / Mihomo】',
+            '【v2rayN】',
+            'vless://',
             'sn://vmess?',
             'sn://hysteria?',
             'type: hysteria2',
@@ -158,6 +160,8 @@ def main():
             '【Shadowrocket 分享链接】',
             '【NekoBox For Android】',
             '【Clash Verge Rev / Mihomo】',
+            '【v2rayN】',
+            'vless://',
             'sn://vmess?',
         ):
             assert expected in upstream, expected

@@ -65,22 +65,17 @@ Hysteria 2 使用 sing-box 服务端的 `up_mbps`、`down_mbps`，并保持 `ign
 
 ## 订阅与客户端
 
-所有客户端共用一个订阅地址。服务端根据请求头自动返回：
+在不同客户端使用同一条 HTTPS 订阅地址，保留默认 User-Agent。识别规则与参数见[客户端兼容性核对表](docs/CLIENTS.md)。
 
-- Clash Verge Rev / Mihomo；
-- NekoBoxForAndroid（自动识别 `NekoBox/Android/... (Prefer ClashMeta Format)`，返回 Clash Meta YAML）；
-- Quantumult X（仅 VLESS）；
-- Loon；
-- Shadowrocket。
+- v2rayN（Windows 8.0.6，Android v2rayNG 2.4.9）共用一份 Base64 订阅。两端都在订阅分组添加原地址，然后更新订阅。
+- Loon、Clash Verge Rev / Mihomo、Shadowrocket 和 Quantumult X 各自使用对应格式。使用含 HY2 的 Quantumult X 配置前请先升级到 1.9.0 或更高版本。
+- NekoBox for Android 1.4.2 仅下发 VLESS 和 Salamander，避免把 Gecko 误读成 Salamander。
 
-订阅中心支持修改客户端显示名称。改名只改变订阅中的名称，不修改服务器、端口、UUID、密码或副机配置；客户端刷新订阅后生效。
+订阅中心改名只影响订阅中的名称。新装主机、直连副机和中转副机在客户端配置中显示【v2rayN】及原始分享链接，同目录写入 `v2rayN.txt`。已安装用户可在 `vps` 中选择“查看本机客户端配置”。订阅 URL、链接和截图含有访问凭据，请勿公开。
 
-主机、直连副机和中转副机的“查看本机客户端配置”都会额外生成 `NekoBoxForAndroid.yaml`，内容与已验证的 Clash Meta 节点配置一致。
+### 更新客户端支持
 
-### 无损升级客户端支持
-
-- 只更新订阅中心识别规则：运行 `python3 /usr/local/lib/vvv/adapter_manager.py update`，节点、域名、后缀和凭据均不改变，只短暂重启订阅服务。
-- 同步更新本机配置显示：重新运行固定安装命令并选择当前已安装角色；主机和直连副机会复用现有状态，中转副机会自动复用 `/etc/jp-relay/pairing-key.txt` 中的 JPR3，不重新生成节点凭据。
+在每台 VPS 的 `vps` 菜单选择“升级客户端支持”。先更新订阅中心即可识别新客户端，副机单独更新后才会刷新各自的本机输出。详细说明见[客户端独立升级](CLIENT_SUPPORT_UPGRADE.md)。
 
 ## 订阅入口管理
 
