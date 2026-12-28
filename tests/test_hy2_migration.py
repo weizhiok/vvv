@@ -133,7 +133,8 @@ class Migration(unittest.TestCase):
             for fmt in adapters.available_formats():
                 adapters.render(fmt, nodes)
             self.assertEqual(adapters.render('clash',nodes).count('obfs: gecko'), i)
-            self.assertEqual(adapters.render('shadowrocket-uri',nodes).count('obfs=gecko'), i)
+            self.assertEqual(adapters.render('shadowrocket-uri', nodes).splitlines(),
+                             [adapters.vless_uri(n) for n in baseline[::2]])
         state = hosts[0]['state']
         for node in [package.hy2_node('a',state,'p'),local.main_contexts(state,self.tmp)[0]['nodes'][1]]:
             self.assertIn('gecko-password=old-key', adapters.render('loon',[node]))

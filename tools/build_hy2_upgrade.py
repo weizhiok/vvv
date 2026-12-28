@@ -14,6 +14,7 @@ FILES = ('host.sh', 'landing.sh', 'client_adapters.py', 'client_local_renderer.p
 
 # v10 was shipped both with the core and as an independent adapter upgrade.
 V10 = '1556ff05023b54e2953e0607451a7689a89554a1'
+V11 = '4a9fc08ebf1b47746d5fe1a0d38dbc42c6a10c02'
 
 
 def hunks(name, base):
@@ -22,8 +23,11 @@ def hunks(name, base):
     new = (ROOT / rel).read_text()
     a, b = old.splitlines(True), new.splitlines(True)
     result = []
-    for group in difflib.SequenceMatcher(None, a, b, autojunk=False).get_grouped_opcodes(
-            1 if name in ('sub_center.py', 'center_install.sh') else 2):
+    context = 1 if name in ('sub_center.py', 'center_install.sh') else 2
+    # Span the preceding function's unique URI line when removing the v11 HY2 helper.
+    if base == V11:
+        context = 7
+    for group in difflib.SequenceMatcher(None, a, b, autojunk=False).get_grouped_opcodes(context):
         left = ''.join(a[group[0][1]:group[-1][2]])
         right = ''.join(b[group[0][3]:group[-1][4]])
         if old.count(left) != 1 or new.count(right) != 1:
@@ -39,6 +43,7 @@ def build():
     end = code.index('# END GENERATED PATCHES')
     payload = json.dumps(patches, ensure_ascii=False, indent=4)
     payload += '\nADAPTER_V10_PATCHES = ' + json.dumps(hunks('client_adapters.py', V10), ensure_ascii=False, indent=4)
+    payload += '\nADAPTER_V11_PATCHES = ' + json.dumps(hunks('client_adapters.py', V11), ensure_ascii=False, indent=4)
     payload += '\nSYNC_TLS_SOURCE = ' + json.dumps((ROOT / 'core-src/sync_tls.py').read_text(), ensure_ascii=False)
     print(code[:start] + '# BEGIN GENERATED PATCHES\nPATCHES = ' + payload + '\n' + code[end:], end='')
 

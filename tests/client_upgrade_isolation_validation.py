@@ -152,8 +152,8 @@ def verify_new_outputs(directory, role, expect_subscription=False):
     require('server-ports="443,20000-50000"' in loon and 'hop-interval=30' in loon and
             'download-bandwidth=50' in loon, f'{role} Loon 输出缺少端口跳跃或下载带宽')
     shadow = (directory / 'Shadowrocket.txt').read_text(encoding='utf-8')
-    for field in ('peer=', 'fastopen=1', 'upmbps=30', 'downmbps=50', 'mport=443,20000-50000'):
-        require(field in shadow, f'{role} Shadowrocket 缺少参数：{field}')
+    require(shadow.startswith('vless://') and all(x.startswith('vless://') for x in shadow.splitlines()),
+            f'{role} Shadowrocket 应仅包含 VLESS')
     clash = (directory / 'Clash-Verge-Rev.yaml').read_text(encoding='utf-8')
     require('ports: "443,20000-50000"' in clash and 'hop-interval: "20-30"' in clash and
             'up: "30 Mbps"' in clash and 'down: "50 Mbps"' in clash,

@@ -19,7 +19,7 @@ import client_local_renderer as local
 import client_package_renderer as package
 import sub_center as center
 import hy2
-import clients_v11 as installer
+import clients_v12 as installer
 import client_upgrade_engine as engine
 from client_upgrade_isolation_validation import sample_main_state, sample_landing_state
 
@@ -94,7 +94,10 @@ class ClientMatrix(unittest.TestCase):
         self.assertEqual(responses['Quantumult X/1.9.1'].count(b'gecko-password='), 5)
         self.assertEqual(responses['Loon/3.5.5'].count(b'tls-cert-sha256='), 5)
         self.assertEqual(responses['mihomo/1.19.36'].count(b'fingerprint: "'), 5)
-        self.assertEqual(base64.b64decode(responses['Shadowrocket/2.2.94']).count(b'obfs=gecko'), 5)
+        shadow = base64.b64decode(responses['Shadowrocket/2.2.94'].strip(), validate=True).decode()
+        self.assertEqual(shadow.splitlines(), [x for x in links if x.startswith('vless://')])
+        self.assertEqual((center.OUT/'shadowrocket-uri').read_text(), shadow)
+        self.assertIn('Shadowrocket 订阅验证通过，VLESS 5，HY2 0', report.getvalue())
         for other in ('v2ray/1.0', 'v2rayNext/1.0', 'Mozilla/5.0'):
             self.assertNotIn(b'vless://', get(other, 415))
         self.assertEqual(adapter.detect_client({'user-agent':ANDROID.lower(),'Accept':'clash'})['format'],'v2rayn')
@@ -142,7 +145,14 @@ class ClientMatrix(unittest.TestCase):
                     with redirect_stdout(console):
                         package.render_package(adapter, *initial, out)
                     again = local.render_context(regenerated, adapter)
+                    shadow = (out/'Shadowrocket.txt').read_text().splitlines()
+                    expected = [adapter.vless_uri(n) for n in initial[2] if n['protocol']=='vless']
+                    self.assertEqual(shadow, expected)
                     for screen in (console.getvalue(), again):
+                        heading = '【Shadowrocket 分享链接】'
+                        self.assertEqual(screen.count(heading), int(mode!='hy2'))
+                        block = screen.partition(heading)[2].split('\n【', 1)[0].strip()
+                        self.assertEqual(block.splitlines(), expected)
                         self.assertEqual(screen.count('【v2rayN】'), 1)
                         block = screen.split('【v2rayN】')[1].strip()
                         self.assertEqual('vless://' in block, mode!='hy2')
@@ -154,12 +164,18 @@ class ClientMatrix(unittest.TestCase):
                         self.assertEqual(local_file.stat().st_mode & 0o077, 0)
 
     def test_v10_upgrade(self):
+        self.check_upgrade(10, hy2.ADAPTER_V10_PATCHES)
+
+    def test_v11_upgrade(self):
+        self.check_upgrade(11, hy2.ADAPTER_V11_PATCHES)
+
+    def check_upgrade(self, version, patches):
         new = (ROOT/'core-src/client_adapters.py').read_text()
         old = new
-        for before, after in reversed(hy2.ADAPTER_V10_PATCHES):
+        for before, after in reversed(patches):
             self.assertEqual(old.count(after), 1)
             old = old.replace(after, before, 1)
-        self.assertIn('VERSION = 10', old)
+        self.assertIn(f'VERSION = {version}', old)
         self.assertEqual(hy2.transform('client_adapters.py', old.encode()), new.encode())
         lib = self.root/'usr/local/lib/vvv'
         lib.mkdir(parents=True)
@@ -172,15 +188,21 @@ class ClientMatrix(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             installer.install(engine, candidate, self.root)
         self.assertEqual(target.read_text(), old)
+        directory = local.main_contexts(self.state, self.root)[0]['directory']
+        directory.mkdir(parents=True, exist_ok=True)
+        stale = directory/'Shadowrocket.txt'
+        stale.write_text('hysteria2://stale\n')
         candidate.write_text(new)
         report = io.StringIO()
         with redirect_stdout(report):
             installer.install(engine, candidate, self.root)
             installer.install(engine, candidate, self.root)
-        self.assertIn('v10 → v11', report.getvalue())
-        self.assertIn('v11 → v11', report.getvalue())
+        self.assertIn(f'v{version} → v12', report.getvalue())
+        self.assertIn('v12 → v12', report.getvalue())
         self.assertNotIn('direct-password', report.getvalue())
         self.assertEqual(target.read_text(), new)
+        self.assertTrue(stale.read_text().startswith('vless://'))
+        self.assertNotIn('hysteria2://', stale.read_text())
 
 
 if __name__ == '__main__':

@@ -78,12 +78,8 @@ def main():
     assert 'hop-interval: "20-30"' not in neko_yaml
     assert 'up: "30 Mbps"' in neko_yaml and 'down: "50 Mbps"' in neko_yaml
 
-    shadow = adapters.render('shadowrocket-uri', [node]).strip()
-    assert shadow.startswith('hysteria2://test-password@203.0.113.1:443?')
-    for value in ('peer=jp-hy2.jp-relay.local', 'fastopen=1', 'upmbps=30',
-                  'downmbps=50', 'hpkp=' + 'ab' * 32, 'mport=443,20000-50000'):
-        assert value in shadow, value
-    assert 'hop-interval=' not in shadow and 'hopinterval=' not in shadow
+    for fmt in ('shadowrocket-uri', 'shadowrocket'):
+        assert adapters.render(fmt, [node]) == ''
 
     neko = adapters.render('nekobox-uri', [node]).strip()
     assert neko.startswith('hy2://test-password@203.0.113.1:443/?')
@@ -112,8 +108,8 @@ def main():
         out.mkdir()
         packages.render_package(adapters, *packages.main_nodes(state, 'direct', ''), out)
         summary = (out / '客户端节点.txt').read_text(encoding='utf-8')
-        assert '【Shadowrocket 分享链接】' in summary
-        assert 'peer=jp-hy2.jp-relay.local' in summary
+        assert '【Shadowrocket 分享链接】' not in summary
+        assert (out / 'Shadowrocket.txt').read_bytes() == b''
         assert 'hop-interval=30' in (out / 'Loon.conf').read_text(encoding='utf-8')
         assert 'hop-interval: "20-30"' in (out / 'Clash-Verge-Rev.yaml').read_text(encoding='utf-8')
         neko_yaml_file = (out / 'NekoBoxForAndroid.yaml').read_text(encoding='utf-8')
@@ -121,7 +117,7 @@ def main():
         assert 'hop-interval: "20-30"' not in neko_yaml_file
         assert '【NekoBox For Android】' in summary
         assert (out / 'NekoBoxForAndroid-SN.txt').read_text(encoding='utf-8').startswith('sn://hysteria?')
-        labels = ['【Loon】', '【Shadowrocket 分享链接】', '【NekoBox For Android】',
+        labels = ['【Loon】', '【NekoBox For Android】',
                   '【Clash Verge Rev / Mihomo】']
         assert [summary.index(label) for label in labels] == sorted(summary.index(label) for label in labels)
         assert (out / 'NekoBoxForAndroid-基础URI.txt').read_text(encoding='utf-8').startswith('hy2://')

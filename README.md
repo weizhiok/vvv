@@ -49,7 +49,7 @@ Hysteria 2 使用 sing-box 服务端的 `up_mbps`、`down_mbps`，并保持 `ign
 
 - 声明带宽并使用 Brutal 的客户端，实际速率取客户端与服务器设置中的较小值；
 - 服务器上限按连接协商，不是整台服务器的总带宽；
-- 未声明带宽的 Loon、Shadowrocket 等客户端使用 BBR/Reno，仍可正常认证和上网；
+- 未声明带宽的客户端使用 BBR/Reno。
 - Hysteria 2 当前不会对 BBR/Reno 执行上述 Brutal 带宽上限；
 - 限速值仍写入状态、JPR3 和支持带宽字段的客户端模板。
 
@@ -68,7 +68,8 @@ Hysteria 2 使用 sing-box 服务端的 `up_mbps`、`down_mbps`，并保持 `ign
 在不同客户端使用同一条 HTTPS 订阅地址，保留默认 User-Agent。识别规则与参数见[客户端兼容性核对表](docs/CLIENTS.md)。
 
 - v2rayN（Windows 8.0.6，Android v2rayNG 2.4.9）共用一份 Base64 订阅。两端都在订阅分组添加原地址，然后更新订阅。
-- Loon、Clash Verge Rev / Mihomo、Shadowrocket 和 Quantumult X 各自使用对应格式。使用含 HY2 的 Quantumult X 配置前请先升级到 1.9.0 或更高版本。
+- Loon、Clash Verge Rev / Mihomo 和 Quantumult X 各自使用对应格式。使用含 HY2 的 Quantumult X 配置前请先升级到 1.9.0 或更高版本。
+- Shadowrocket 暂时只提供 VLESS。订阅、本机文件和安装后的屏幕输出均过滤所有 HY2。仅配置 HY2 时不显示 Shadowrocket 区块。
 - NekoBox for Android 1.4.2 仅下发 VLESS 和 Salamander，避免把 Gecko 误读成 Salamander。
 
 订阅中心改名只影响订阅中的名称。新装主机、直连副机和中转副机在客户端配置中显示【v2rayN】及原始分享链接，同目录写入 `v2rayN.txt`。已安装用户可在 `vps` 中选择“查看本机客户端配置”。订阅 URL、链接和截图含有访问凭据，请勿公开。
