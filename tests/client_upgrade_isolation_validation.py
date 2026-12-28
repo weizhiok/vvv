@@ -162,7 +162,12 @@ def verify_new_outputs(directory, role, expect_subscription=False):
             f'{role} Mihomo 输出仍包含策略组或规则')
     summary = (directory / '客户端节点.txt').read_text(encoding='utf-8')
     labels = ['【Quantumult X】', '【Loon】', '【Shadowrocket 分享链接】',
-              '【NekoBox For Android】', '【Clash Verge Rev / Mihomo】']
+              '【NekoBox For Android】', '【Clash Verge Rev / Mihomo】', '【v2rayN】']
+    uri_file = directory / 'v2rayN.txt'
+    links = uri_file.read_text(encoding='utf-8')
+    require('vless://' in links and 'hysteria2://' in links and links.strip() in summary,
+            f'{role} v2rayN 屏幕与文件不一致')
+    require(uri_file.stat().st_mode & 0o077 == 0, f'{role} v2rayN 链接权限异常')
     positions = [summary.index(label) for label in labels]
     require(positions == sorted(positions), f'{role}本机客户端显示顺序错误')
 
