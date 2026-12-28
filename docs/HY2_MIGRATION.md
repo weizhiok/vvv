@@ -1,10 +1,10 @@
 # HY2 分批迁移
 
-使用适配器 v11，按入口的实际状态生成订阅。既有记录没有混淆类型时沿用 Salamander。Loon、通用分享链接和 Clash Meta 输出随入口变化。NekoBox for Android 1.4.2 无法正确区分 Gecko，所有专属输出会跳过 Gecko 节点。请单独核对各客户端的版本支持。
+使用适配器 v12，按入口的实际状态生成订阅。既有记录没有混淆类型时沿用 Salamander。Loon、通用分享链接和 Clash Meta 输出随入口变化。NekoBox for Android 1.4.2 无法正确区分 Gecko，所有专属输出会跳过 Gecko 节点。Shadowrocket 暂时只输出 VLESS。请单独核对各客户端的版本支持。
 
 ## 发布准备
 
-仓库中的 `upgrade/hy2.py` 已内嵌补丁，可按固定提交下载并核对摘要，无需在 VPS 上安装 Git。维护者可在包含基线 9598217 和 1556ff0 的完整 Git 历史中运行 `python3 tools/build_hy2_upgrade.py > vvv-hy2.py`，然后用 `sha256sum vvv-hy2.py` 记录独立脚本的摘要。客户端支持分支的 client_upgrade.py 应同步为 core-src/client_adapters.py。旧版本适配器会被版本检查拦截。先在隔离环境检查脚本和备份，再通过已认证的管理通道发送到每台机器。
+仓库中的 `upgrade/hy2.py` 已内嵌补丁，可按固定提交下载并核对摘要，无需在 VPS 上安装 Git。维护者可在包含基线 9598217、1556ff0 和 4a9fc08 的完整 Git 历史中运行 `python3 tools/build_hy2_upgrade.py > vvv-hy2.py`，然后用 `sha256sum vvv-hy2.py` 记录独立脚本的摘要。客户端支持分支的 client_upgrade.py 应同步为 core-src/client_adapters.py。旧版本适配器会被版本检查拦截。先在隔离环境检查脚本和备份，再通过已认证的管理通道发送到每台机器。
 
 ## 执行范围
 

@@ -7,7 +7,7 @@ import re
 import zlib
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 
-VERSION = 11
+VERSION = 12
 DEFAULT_UPGRADE_URL = (
     "https://raw.githubusercontent.com/weizhiok/vvv/client-support/client_upgrade.py"
 )
@@ -247,26 +247,6 @@ def generic_hy2_uri(node, scheme='hysteria2', v2rayn=False):
     )
 
 
-def shadowrocket_hy2_uri(node):
-    params = [
-        ('peer', node['sni']),
-        ('insecure', '1'),
-        ('obfs', hy2_obfs(node)),
-        ('obfs-password', node['obfs_password']),
-        ('fastopen', '1'),
-        ('upmbps', str(client_up_mbps(node))),
-        ('downmbps', str(client_down_mbps(node))),
-    ]
-    if certificate_pin(node):
-        params.append(('hpkp', certificate_pin(node)))
-    params.append(('mport', hy2_ports(node)))
-    return (
-        f"hysteria2://{quote(node['password'], safe='')}@"
-        f"{endpoint_authority(node['server'], node['port'])}?"
-        f"{urlencode(params, safe=',-')}#{quote(node['name'], safe='')}"
-    )
-
-
 def nekobox_hy2_uri(node):
     params = [
         ('sni', node['sni']),
@@ -314,10 +294,8 @@ def render_v2rayn(nodes):
 
 
 def render_shadowrocket_uris(nodes):
-    lines = [
-        vless_uri(node) if node['protocol'] == 'vless' else shadowrocket_hy2_uri(node)
-        for node in nodes
-    ]
+    # Temporary VLESS-only policy for both subscriptions and local exports.
+    lines = [vless_uri(node) for node in nodes if node['protocol'] == 'vless']
     return '\n'.join(lines) + ('\n' if lines else '')
 
 
@@ -400,7 +378,8 @@ def render_loon(nodes):
 
 
 def render_shadowrocket(nodes):
-    return b64std(render_shadowrocket_uris(nodes)) + '\n'
+    links = render_shadowrocket_uris(nodes)
+    return b64std(links) + '\n' if links else ''
 
 
 def render_mihomo_proxies(nodes, hop_interval, include_fast_open=False, pin_supported=False):
@@ -610,10 +589,12 @@ def smoke_test():
     neko_sn = render('nekobox-sn', sample).splitlines()
     if len(neko_sn) != 2 or not neko_sn[0].startswith('sn://vmess?') or not neko_sn[1].startswith('sn://hysteria?'):
         raise RuntimeError('NekoBox local SN links are missing')
-    shadow = render('shadowrocket-uri', sample)
-    for value in ('peer=', 'fastopen=1', 'upmbps=30', 'downmbps=50', 'hpkp=', 'mport='):
-        if value not in shadow:
-            raise RuntimeError(f'Shadowrocket parameter missing: {value}')
+    for group in (sample, gecko):
+        expected = vless_uri(group[0]) + '\n'
+        if (render('shadowrocket-uri', group) != expected or
+                base64.b64decode(render('shadowrocket', group)).decode() != expected or
+                render('shadowrocket-uri', group[1:]) or render('shadowrocket', group[1:])):
+            raise RuntimeError('Shadowrocket must only receive VLESS')
     basic_neko = render('nekobox-uri', sample)
     if ':443,20000-50000/' in basic_neko or 'mport=443,20000-50000' not in basic_neko:
         raise RuntimeError('NekoBox URI must keep one authority port and use mport')

@@ -191,9 +191,8 @@ def test_node_names_and_clients():
                 'block-quic=true' in loon and 'download-bandwidth=50' in loon,
                 'Loon 客户端模板缺少 HY2 端口跳跃或下载带宽')
         shadow = base64.b64decode(adapters.render('shadowrocket', center.all_nodes())).decode()
-        require('vless://' in shadow and 'hysteria2://' in shadow, '客户端订阅渲染不完整')
-        for field in ('peer=', 'fastopen=1', 'upmbps=30', 'downmbps=50', 'mport=443,20000-50000'):
-            require(field in shadow, f'Shadowrocket HY2 缺少参数：{field}')
+        expected = [adapters.vless_uri(n) for n in center.all_nodes() if n['protocol'] == 'vless']
+        require(expected and shadow.splitlines() == expected, 'Shadowrocket 应只下发全部 VLESS 节点')
     host = read('core-src/host.sh')
     landing = read('core-src/landing.sh')
     adapter = read('core-src/client_adapters.py')
